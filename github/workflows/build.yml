@@ -1,0 +1,83 @@
+name: Build ELFEN Android App
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:  # Чтобы можно было запускать вручную
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: gradle
+
+    - name: Grant execute permission to gradlew
+      run: chmod +x ./gradlew
+
+    - name: Clean build
+      run: ./gradlew clean
+
+    - name: Build Debug APK
+      run: ./gradlew assembleDebug
+
+    - name: Build Release APK (unsigned)
+      run: ./gradlew assembleRelease
+
+    # 🔐 Опционально: Подписать APK
+    # Раскомментируй, если добавишь keystore и переменные
+    #
+    # - name: Sign Release APK
+    #   run: |
+    #     mkdir -p app/release
+    #     jarsigner -verbose -sigalg SHA1withRSA -digestalg SHA1 \
+    #       -keystore ${{ secrets.KEYSTORE }} \
+    #       -storepass ${{ secrets.KEYSTORE_PASSWORD }} \
+    #       -keypass ${{ secrets.KEY_PASSWORD }} \
+    #       app/build/outputs/apk/release/app-release-unsigned.apk \
+    #       ${{ secrets.KEY_ALIAS }}
+    #     zipalign -v 4 app/build/outputs/apk/release/app-release-unsigned.apk app/release/app-release.apk
+    #
+    # - name: Upload Signed Release APK
+    #   uses: actions/upload-artifact@v3
+    #   with:
+    #     name: ELFEN-release-signed.apk
+    #     path: app/release/app-release.apk
+
+    - name: Upload Debug APK
+      uses: actions/upload-artifact@v3
+      with:
+        name: ELFEN-debug.apk
+        path: app/build/outputs/apk/debug/app-debug.apk
+
+    - name: Upload Release APK (unsigned)
+      uses: actions/upload-artifact@v3
+      with:
+        name: ELFEN-release-unsigned.apk
+        path: app/build/outputs/apk/release/app-release-unsigned.apk
+
+    # 📦 Опционально: Опубликовать в GitHub Releases
+    # Требует: включённую Releases в репозитории и теги
+    - name: Create GitHub Release
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: softprops/action-gh-release@v2
+      with:
+        files: |
+          app/build/outputs/apk/release/app-release-unsigned.apk
+        name: Release ${{ github.ref_name }}
+        body: |
+          Автоматическая сборка ELFEN Android.
+          Собрано через GitHub Actions.
+        draft: false
+        prerelease: false

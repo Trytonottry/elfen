@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/static/js/service-worker.js');
+    });
+  }
+</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ELFEN</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="welcome">
+  <div class="container">
+    <h1>Ты слышишь меня?</h1>
+    <p>Нажми, чтобы начать.</p>
+  </div>
+  <audio id="whisper" src="{{ url_for('static', filename='audio/lilium-instrumental.mp3') }}" loop></audio>
+
+  <script>
+    document.addEventListener("click", () => {
+      document.getElementById("whisper").play();
+      window.location.href = "/diary";
+    });
+  </script>
+</body>
+</html>
